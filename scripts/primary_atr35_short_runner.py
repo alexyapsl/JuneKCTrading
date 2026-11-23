@@ -26,7 +26,6 @@ os.environ.setdefault("KC_ACCOUNT_NAME", "account1")
 os.environ.setdefault("KC_DYNAMIC_MGMT", "1")      # dyn TP/SL (unchanged)
 os.environ.setdefault("KC_DIRECTION_FILTER", "SHORT")  # treatment: short only
 os.environ.setdefault("KC_ATR_MIN", "35")              # treatment: ATR >= 35
-os.environ.setdefault("KC_DAILY_STOP_PTS", "-70")       # realized-loss cap, New York day
 
 sys.path.insert(0, str(ROOT))
 os.chdir(ROOT)  # run_kc_live.py uses relative log paths
