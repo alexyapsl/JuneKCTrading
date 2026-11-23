@@ -70,6 +70,14 @@ class ExperimentConfig:
     market_fallback: bool = True
     market_fallback_max_slippage: float = 10.0
 
+    # === Daily Realized-Loss Stop (2026-11-23) ===
+    # 0 = disabled. Negative threshold (e.g. -70) blocks NEW signals for the
+    # rest of the America/New_York day once realized closed-trade P&L <= cap.
+    # Open positions are allowed to finish. Operational risk guard only: kept
+    # out of the experiment hash/name so the live config IDs remain stable.
+    daily_stop_pts: float = 0.0
+    daily_stop_timezone: str = "America/New_York"
+
     # === Entry Filters (2026-10-25 experiment) ===
     # direction_filter: "" = both directions; "LONG" or "SHORT" = that side only.
     # atr_min: 0 = disabled; otherwise only take signals with KC ATR >= atr_min.
@@ -168,6 +176,8 @@ class ExperimentConfig:
             "atr_min": self.atr_min,
             "market_fallback": self.market_fallback,
             "market_fallback_max_slippage": self.market_fallback_max_slippage,
+            "daily_stop_pts": self.daily_stop_pts,
+            "daily_stop_timezone": self.daily_stop_timezone,
             "version": self.version,
             "experiment_name": self.experiment_name,
             "config_id": self.config_id,
@@ -206,6 +216,8 @@ CONFIG = ExperimentConfig(
     atr_min=float(os.environ.get("KC_ATR_MIN", "0")),
     market_fallback=os.environ.get("KC_MARKET_FALLBACK", "1").lower() not in {"0", "false", "no"},
     market_fallback_max_slippage=float(os.environ.get("KC_MARKET_FALLBACK_MAX_SLIPPAGE", "10")),
+    daily_stop_pts=float(os.environ.get("KC_DAILY_STOP_PTS", "0")),
+    daily_stop_timezone=os.environ.get("KC_DAILY_STOP_TZ", "America/New_York"),
 )
 
 

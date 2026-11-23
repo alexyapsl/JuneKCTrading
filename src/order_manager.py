@@ -29,6 +29,7 @@ from config import CONFIG
 from src.signal_detector import Signal
 from src.account_resolver import resolve_credentials
 from src.ig_rest_client import IGRestClient
+from src.daily_loss_stop import DailyLossStop
 
 logger = logging.getLogger(__name__)
 
@@ -73,6 +74,23 @@ class OrderManager:
         self.ig_client = IGRestClient(self.credentials)
         self.ig_client.login()
 
+        # 2026-11-23: per-runner realized daily-loss stop. The latch is backed
+        # by IG transaction history and persisted in the experiment dir so a
+        # restart cannot accidentally reset it mid-day.
+        self.daily_stop = None
+        if getattr(CONFIG, "daily_stop_pts", 0.0) < 0:
+            try:
+                self.daily_stop = DailyLossStop(
+                    cap_pts=CONFIG.daily_stop_pts,
+                    timezone_name=getattr(CONFIG, "daily_stop_timezone", "America/New_York"),
+                    state_file=self.experiment_dir / "daily_stop_state.json",
+                    ig_client=self.ig_client,
+                )
+                self.daily_stop.refresh(force=True)
+            except Exception as e:
+                logger.error(f"[OrderManager] Daily-stop init failed; continuing without it: {e}")
+                self.daily_stop = None
+
         # v2: track accepted-but-unfilled working orders for pending_bar_timeout cancels
         self._pending: List[Dict[str, Any]] = []
 
@@ -94,6 +112,11 @@ class OrderManager:
             logger.warning(f"[OrderManager] Startup open-position adoption failed: {e}")
 
         logger.info(
+            f"[OrderManager] Initialized for account={CONFIG.account_name}, "
+            f"paper_trading={CONFIG.paper_trading}, size=£{CONFIG.size}/pt, "
+            f"daily_stop={getattr(CONFIG, 'daily_stop_pts', 0.0):+.1f} pts "
+            f"({getattr(CONFIG, 'daily_stop_timezone', 'America/New_York')})"
+            if getattr(CONFIG, "daily_stop_pts", 0.0) < 0 else
             f"[OrderManager] Initialized for account={CONFIG.account_name}, "
             f"paper_trading={CONFIG.paper_trading}, size=£{CONFIG.size}/pt"
         )
@@ -356,6 +379,8 @@ class OrderManager:
                     f"[OrderManager] {pos['signal_id']} no longer open (SL/TP hit) — stop tracking"
                 )
                 self._positions.remove(pos)
+                if getattr(self, "daily_stop", None) is not None:
+                    self.daily_stop.note_possible_close()
                 continue
             try:
                 self.ig_client.close_position(
@@ -371,6 +396,8 @@ class OrderManager:
                 logger.error(f"[OrderManager] Timeout close failed for {pos['signal_id']}: {e}")
                 continue  # retry next bar
             self._positions.remove(pos)
+            if getattr(self, "daily_stop", None) is not None:
+                self.daily_stop.note_possible_close()
 
     def manage_open_positions(self, bar, kc_values) -> None:
         """
@@ -401,7 +428,12 @@ class OrderManager:
         for pos in list(self._positions):
             ig = by_deal.get(pos["deal_id"])
             if ig is None:
-                continue  # closed at broker (SL/TP) — timeout sweep will untrack
+                # Closed at broker (SL/TP). Refresh the daily realized-P&L latch
+                # promptly; the timeout sweep will untrack the position later.
+                if getattr(self, "daily_stop", None) is not None and not pos.get("daily_stop_notified"):
+                    self.daily_stop.note_possible_close()
+                    pos["daily_stop_notified"] = True
+                continue
             is_long = pos.get("direction") == "BUY"
             # Entry: prefer actual fill level (market fallback), then the
             # signal; adopted positions fall back to broker level
@@ -559,6 +591,8 @@ class OrderManager:
             # Broker state is flat for our epic; local trackers must not resurrect it.
             self._pending.clear()
             self._positions.clear()
+            if getattr(self, "daily_stop", None) is not None and closed:
+                self.daily_stop.note_possible_close()
 
         ts_text = current_bar_ts.isoformat() if hasattr(current_bar_ts, "isoformat") else str(current_bar_ts)
         if ok:
@@ -639,6 +673,25 @@ class OrderManager:
             result["status"] = "DUPLICATE"
             result["reason"] = "duplicate signal_id"
             return result
+
+        # 2026-11-23 daily realized-loss stop: refresh from broker history at
+        # signal decision time (throttled), then block NEW entries after the
+        # runner's New-York-day realized P&L breaches its cap.
+        if getattr(self, "daily_stop", None) is not None:
+            stop_status = self.daily_stop.is_blocked(refresh=True)
+            result.update(stop_status.as_execution_fields())
+            if stop_status.triggered:
+                logger.warning(
+                    f"[OrderManager] Signal {signal.signal_id} blocked by daily stop: "
+                    f"{stop_status.day} realized {stop_status.realized_pnl:+.2f} <= "
+                    f"{stop_status.cap_pts:+.2f} ({getattr(CONFIG, 'daily_stop_timezone', 'America/New_York')})"
+                )
+                result["status"] = "BLOCKED_DAILY_STOP"
+                result["reason"] = (
+                    f"daily realized P&L {stop_status.realized_pnl:+.2f} <= "
+                    f"{stop_status.cap_pts:+.2f} for {stop_status.day}"
+                )
+                return result
 
         rr = self._calculate_risk_reward(signal, current_kc)
         result["rr"] = rr

@@ -25,6 +25,7 @@ ROOT = Path(__file__).resolve().parent.parent
 os.environ.setdefault("KC_ACCOUNT_NAME", "account2")
 os.environ.setdefault("KC_SLOPE_K", "0")       # slope filter set aside (2026-08-26)
 os.environ.setdefault("KC_DYNAMIC_MGMT", "1")  # control: dyn TP/SL (matches old primary)
+os.environ.setdefault("KC_DAILY_STOP_PTS", "-50")  # realized-loss cap, New York day
 
 sys.path.insert(0, str(ROOT))
 os.chdir(ROOT)  # run_kc_live.py uses relative log paths
