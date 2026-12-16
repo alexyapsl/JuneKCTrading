@@ -1,0 +1,15 @@
+# Log rotation for JuneKCTrading runner logs on the VPS.
+# Install to /etc/logrotate.d/junekctrading (setup_vps.sh does this).
+# copytruncate because the Python processes hold the log file open.
+# NB: only *.log files -- the weekly *.jsonl bar data is NOT rotated.
+
+/opt/junekctrading/logs/*.log /opt/junekctrading/logs/experiments/*/kc_stream.log {
+    weekly
+    rotate 12
+    compress
+    delaycompress
+    missingok
+    notifempty
+    copytruncate
+    su kc kc
+}

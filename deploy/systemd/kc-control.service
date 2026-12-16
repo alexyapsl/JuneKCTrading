@@ -1,0 +1,24 @@
+[Unit]
+Description=KC Trading CONTROL runner (account2, dyn exits, no entry filter, uncapped)
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User=kc
+Group=kc
+WorkingDirectory=/opt/junekctrading
+Environment=PYTHONUNBUFFERED=1
+Environment=TZ=Asia/Hong_Kong
+ExecStartPre=/bin/sleep 50
+ExecStart=/opt/junekctrading/.venv/bin/python scripts/shadow_live_runner.py
+Restart=always
+RestartSec=15
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ReadWritePaths=/opt/junekctrading
+
+[Install]
+WantedBy=multi-user.target

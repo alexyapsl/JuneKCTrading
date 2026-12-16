@@ -1,0 +1,15 @@
+# JuneKCTrading runtime dependencies (live runners + chart server)
+# Pinned to the versions verified on the Windows host (Python 3.12) on 2026-12-17.
+# These have prebuilt wheels for linux x86_64 AND aarch64 (Oracle free-tier ARM),
+# so the same file works on Hetzner/DigitalOcean x86 and Oracle Ampere ARM.
+
+trading-ig==0.0.24          # IG REST + streaming client
+lightstreamer-client==0.1   # Lightstreamer Python SDK (used by src/ig_dow_candle_stream.py)
+python-dotenv==1.2.4        # account1.env.demo / account2.env.demo loading
+requests==2.32.3
+pandas==2.2.2
+numpy==1.26.4
+plotly==5.24.1              # live_chart_server.py only; harmless for headless runners
+
+# NOT included (analysis/plotting-only, not needed on the VPS):
+#   matplotlib, rich, pytest  -- install ad-hoc if you ever run analysis there.

@@ -1,0 +1,26 @@
+[Unit]
+Description=KC Trading PRIMARY runner (account1, dyn exits, SHORT-only ATR>=35, -50pt daily stop)
+After=network-online.target
+Wants=network-online.target
+# Wait a little so boot-time DNS/IG login doesn't race (mirrors kc-autostart.ps1)
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User=kc
+Group=kc
+WorkingDirectory=/opt/junekctrading
+Environment=PYTHONUNBUFFERED=1
+Environment=TZ=Asia/Hong_Kong
+ExecStartPre=/bin/sleep 45
+ExecStart=/opt/junekctrading/.venv/bin/python scripts/primary_atr35_short_runner.py
+Restart=always
+RestartSec=15
+# Hardening (runner needs outbound HTTPS only)
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ReadWritePaths=/opt/junekctrading
+
+[Install]
+WantedBy=multi-user.target
