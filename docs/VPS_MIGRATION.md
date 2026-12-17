@@ -14,9 +14,14 @@ laptop is off (see *Optional: server-side daily report*).
 
 ## 1. Create the VPS
 
-Recommended: **Hetzner CX22** (2 vCPU / 4 GB / 40 GB, ~€3.79/mo, Falkenstein or
-Helsinki). Oracle Cloud Always Free (ARM, 2 OCPU / 12 GB) also works — the
-Python deps have aarch64 wheels.
+Recommended: **Hetzner**, Falkenstein (fsn1) or Helsinki (hel1).
+Hetzner's cost-optimized CX line has been out of stock across locations since
+late 2026 — pick **CPX02** (1 vCPU / 1 GB / 20 GB, ~€5.99/mo + ~€0.60 IPv4)
+instead; the setup script adds a 1G swap file, which is plenty for the two
+runners + chart server. If you later want the SAME box to also host the
+OpenClaw gateway (needs ~1GB on its own), rebuild as CPX22 (2 vCPU / 4 GB,
+~€19.49/mo) or bigger — runner-only doesn't need it. Oracle Cloud Always Free
+(ARM, 2 OCPU / 12 GB) also works — the Python deps have aarch64 wheels.
 
 - OS: **Ubuntu 24.04 LTS** (x86_64 or aarch64)
 - Add your SSH key at creation. No inbound ports needed except SSH (22).

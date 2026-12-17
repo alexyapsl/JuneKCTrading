@@ -22,6 +22,19 @@ export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
 apt-get install -y -qq python3 python3-venv git logrotate curl ca-certificates
 
+# Small-RAM VMs (e.g. CPX02 1GB): guarantee a 1G swap file so the two Python
+# runners + chart server can't OOM during a memory spike.
+echo "==> Ensuring 1G swap"
+if ! swapon --show | grep -q .; then
+    if [ ! -f /swapfile ]; then
+        fallocate -l 1G /swapfile
+        chmod 600 /swapfile
+        mkswap /swapfile >/dev/null
+    fi
+    swapon /swapfile
+    grep -q '^/swapfile' /etc/fstab || echo '/swapfile none swap sw 0 0' >> /etc/fstab
+fi
+
 echo "==> Creating service user '${APP_USER}'"
 if ! id -u "${APP_USER}" >/dev/null 2>&1; then
     useradd --system --home-dir "${APP_DIR}" --shell /usr/sbin/nologin "${APP_USER}"
