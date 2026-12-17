@@ -121,6 +121,9 @@ don't just open port 8787 to the internet. Pick one:
 **Option A — Tailscale (recommended):** free private mesh VPN. Install
 Tailscale on the VPS and on your phone/laptop, then browse
 `http://<vps-tailscale-ip>:8787` from anywhere. Nothing is exposed publicly.
+NB: Alex already runs a tailnet — the Windows laptop is `100.91.213.82`
+(serves the Forecasting dashboard on :8788). Just `tailscale up` on the VPS
+with the same account and it appears as a new machine.
 
 ```bash
 curl -fsSL https://tailscale.com/install.sh | sh
