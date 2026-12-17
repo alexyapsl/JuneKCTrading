@@ -111,14 +111,32 @@ tail -f /opt/junekctrading/logs/experiments/26af14c5/kc_stream.log   # control
 Health rule of thumb (same as the laptop heartbeat): log file fresh within
 15 min during market hours; `Runner: OK` in the daily report.
 
-## 7. Chart server (optional)
+## 7. Chart server — checking the chart from anywhere (optional)
 
-Binds 0.0.0.0:8787. Keep the VPS firewall closed to 8787 and view via tunnel:
+Once on the VPS the chart is served by the VPS itself — the laptop can be off,
+and you can view it from any device (phone, iPad, work laptop). NB: the chart
+endpoints expose live positions + P&L, and the server has **no auth** — so
+don't just open port 8787 to the internet. Pick one:
+
+**Option A — Tailscale (recommended):** free private mesh VPN. Install
+Tailscale on the VPS and on your phone/laptop, then browse
+`http://<vps-tailscale-ip>:8787` from anywhere. Nothing is exposed publicly.
+
+```bash
+curl -fsSL https://tailscale.com/install.sh | sh
+tailscale up   # follow the login link
+```
+
+**Option B — SSH tunnel** (no extra software on the VPS, clunky on phones):
 
 ```powershell
 ssh -L 8787:localhost:8787 root@<vps-ip>
 # then open http://localhost:8787
 ```
+
+**Option C — public port** (any browser, no client): open 8787 in the Hetzner
+firewall/ufw. NOT recommended as-is (no auth, positions visible). If you want
+this, ask Bapo to add a secret token gate to the chart server first.
 
 ## 8. Day-to-day ops on the VPS
 
