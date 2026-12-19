@@ -169,6 +169,13 @@ ssh root@<vps-ip> "systemctl disable --now kc-primary kc-control kc-chart"
 ```
 Then on the laptop: `powershell JuneKCTrading\scripts\kc-autostart.ps1`.
 
+**WARNING (learned 2026-12-19):** the laptop has a scheduled task
+**"KC Trading Autostart"** (boot trigger + every 5 min) that auto-revives the
+laptop runners. After migrating to the VPS it MUST stay **Disabled**
+(`Disable-ScheduledTask -TaskName "KC Trading Autostart"`) — it respawned the
+laptop runners 1 minute after the cutover kill and caused one duplicated
+trade. Re-enable it ONLY as part of a deliberate rollback to the laptop.
+
 ## 10. Optional: server-side daily report (later)
 
 If you want the daily Telegram report even with the laptop off, the report
